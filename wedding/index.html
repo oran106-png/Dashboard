@@ -118,7 +118,7 @@ h1{font-size:clamp(24px,7vh,40px)}
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
 </button>
 <div style="position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none" aria-hidden="true"><div id="ytBox"></div></div>
-<audio id="bgm" src="assets/bgm.mp3" loop preload="metadata"></audio>
+<audio id="bgm" src="assets/bgm.mp3" loop preload="auto" playsinline></audio>
 <main>
 <section class="cover">
 <div class="meta"><span>No. 0904</span><span>台中</span></div>
@@ -176,8 +176,8 @@ const $ = s => document.querySelector(s);
 const YT_ID = "firQ0JIIwhI";
 const YT_START = 22, YT_END = 283;
 const audio = $('#bgm'), mBtn = $('#musicBtn');
-let mode = null, yt = null, ytReady = false, wantPlay = true;
-const gestures = ['pointerdown','touchend','keydown','click'];
+let mode = 'mp3', yt = null, ytReady = false, wantPlay = true;
+const gestures = ['pointerdown','touchstart','touchend','keydown','click'];
 audio.volume = .35;
 const mark = on => { mBtn.classList.toggle('off', !on); if(on) gestures.forEach(ev => removeEventListener(ev, kick, true)); };
 function kick(){ if(mBtn.classList.contains('off')){ wantPlay = true; setMusic(true); } }
@@ -194,9 +194,11 @@ function initYT(){
   };
   const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
 }
-audio.addEventListener('loadedmetadata', () => { mode = 'mp3'; mBtn.hidden = false; setMusic(true); });
+mBtn.hidden = false; setMusic(true);
+audio.addEventListener('playing', () => mark(true));
+audio.addEventListener('pause', () => { if(mode === 'mp3') mark(false); });
 gestures.forEach(ev => addEventListener(ev, kick, {capture:true, passive:true}));
-audio.addEventListener('error', initYT);
+audio.addEventListener('error', () => { mode = null; mBtn.hidden = true; initYT(); });
 setTimeout(initYT, 1500);
 function setMusic(on){
   if(mode === 'mp3'){ if(on) audio.play().then(() => mark(true)).catch(() => mark(false)); else { audio.pause(); mark(false); } }
