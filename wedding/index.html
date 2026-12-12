@@ -69,6 +69,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--red)}
 .stepper button:active{background:rgba(74,52,38,.12)}
 .stepper output{font-size:26px;min-width:30px;text-align:center}
 .hide{display:none!important}
+.note{font-size:16px;color:var(--soft);margin-top:10px}
 .err{color:#B3261E;font-size:17px;margin-top:10px;min-height:1.2em}
 .hp{position:absolute;left:-9999px;opacity:0}
 .thanks{text-align:center;padding:26px 6px 8px;font-size:21px;line-height:1.9}
@@ -143,19 +144,14 @@ h1{font-size:clamp(24px,7vh,40px)}
 <div class="facts"><div><b>日期</b>2027.09.04（六）</div><div><b>地點</b>台中</div></div>
 <form id="rsvp" novalidate autocomplete="off">
 <div class="hp"><label>網站<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<div class="q"><label for="name">你的稱呼</label><input type="text" id="name" name="name" maxlength="30" placeholder="暱稱就好"></div>
-<div class="q"><span class="lab">是否出席</span>
-<div class="chips" role="radiogroup">
-<label><input type="radio" name="attend" value="會出席"><span>會出席</span></label>
-<label><input type="radio" name="attend" value="還不確定"><span>還不確定</span></label>
-<label><input type="radio" name="attend" value="無法出席"><span>無法出席</span></label>
-</div></div>
-<div id="more" class="hide">
+<div class="q"><label for="name">你的名字</label><input type="text" id="name" name="name" maxlength="30" placeholder="請輸入全名"></div>
 <div class="q"><span class="lab">出席人數（含你本人）</span>
 <div class="steps">
 <div class="step"><span class="n">大人</span><div class="stepper"><button type="button" data-t="adults" data-d="-1" aria-label="大人減一">−</button><output id="adults">1</output><button type="button" data-t="adults" data-d="1" aria-label="大人加一">＋</button></div></div>
 <div class="step"><span class="n">小孩</span><div class="stepper"><button type="button" data-t="kids" data-d="-1" aria-label="小孩減一">−</button><output id="kids">0</output><button type="button" data-t="kids" data-d="1" aria-label="小孩加一">＋</button></div></div>
-</div></div>
+</div>
+<div class="note">無法出席請都選 0</div></div>
+<div id="more">
 <div class="q hide" id="seatQ"><span class="lab">小孩是否需要兒童座椅</span>
 <div class="chips"><label><input type="radio" name="seat" value="需要"><span>需要</span></label><label><input type="radio" name="seat" value="不需要"><span>不需要</span></label></div></div>
 <div class="q"><span class="lab">餐點選擇</span>
@@ -214,30 +210,28 @@ $('#openBtn').addEventListener('click', () => {
 });
 
 const state = {adults:1, kids:0};
-const lim = {adults:[1,8], kids:[0,6]};
+const lim = {adults:[0,8], kids:[0,6]};
 document.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.t, [lo,hi] = lim[t];
   state[t] = Math.min(hi, Math.max(lo, state[t] + Number(b.dataset.d)));
   $('#'+t).textContent = state[t];
+  const total = state.adults + state.kids;
+  $('#more').classList.toggle('hide', total === 0);
   $('#seatQ').classList.toggle('hide', state.kids === 0);
 }));
 
 const form = $('#rsvp');
 const val = n => (form.elements[n].value || '').trim();
-form.addEventListener('change', e => {
-  if(e.target.name === 'attend') $('#more').classList.toggle('hide', val('attend') === '無法出席');
-});
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#err'); err.textContent = '';
   if(val('website')) return;
-  if(!val('name')) return err.textContent = '請填寫你的稱呼';
-  if(!val('attend')) return err.textContent = '請選擇是否出席';
-  const no = val('attend') === '無法出席';
+  if(!val('name')) return err.textContent = '請輸入你的全名';
+  const no = state.adults + state.kids === 0;
   const payload = {
     ts: new Date().toLocaleString('zh-TW', {hour12:false, timeZone:'Asia/Taipei'}),
-    name: val('name'), attend: val('attend'),
+    name: val('name'), attend: no ? '無法出席' : '出席',
     adults: no ? 0 : state.adults, kids: no ? 0 : state.kids,
     seat: (!no && state.kids > 0) ? val('seat') : '',
     diet: no ? '' : val('diet'),
